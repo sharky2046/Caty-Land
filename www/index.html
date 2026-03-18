@@ -1,0 +1,199 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <style>
+        /* V4.0 终极完全体：八大形态全解锁 + 二维自由漫步 + 完美时钟 */
+        body, html { margin: 0; padding: 0; overflow: hidden; background-color: transparent; width: 100%; height: 100%; user-select: none; font-family: 'Courier New', Courier, monospace; font-weight: 900; image-rendering: pixelated; }
+        .pywebview-drag-region { width: 100%; height: 100%; display: flex; flex-direction: column; justify-content: center; align-items: center; }
+        
+        /* 【审美回归 & 距离修复】：贴脸时钟 */
+        #clock-display { 
+            font-size: 20px; color: #3d2314; background: rgba(255, 255, 255, 0.95); 
+            border: 3px solid #3d2314; border-radius: 6px; padding: 2px 8px; 
+            margin-bottom: -22px; /* 强力负边距，死死贴住小猫头顶 */
+            position: relative; z-index: 10;
+            box-shadow: 2px 2px 0px rgba(0,0,0,0.15); 
+        }
+        
+        .cat-container {
+            width: 96px; height: 96px;
+            background-image: url('{CAT_IMAGE_BASE64}');
+            background-size: 384px 768px; background-repeat: no-repeat;
+            transition: transform 0.2s; position: relative; cursor: grab; z-index: 5;
+        }
+        .cat-container:active { cursor: grabbing; }
+
+        /* --- 【八大形态全解锁 (映射精灵图的8行)】 --- */
+        /* Row 1: 正面/向下发呆 */
+        .state-1 { animation: row1 1s steps(4) infinite; }
+        /* Row 2: 向右走 */
+        .state-2 { animation: row2 0.6s steps(4) infinite; }
+        /* Row 3: 向上走/背影 */
+        .state-3 { animation: row3 0.6s steps(4) infinite; }
+        /* Row 4: 向左走 */
+        .state-4 { animation: row4 0.6s steps(4) infinite; }
+        /* Row 5: 坐下 */
+        .state-5 { animation: row5 1.5s steps(4) infinite; }
+        /* Row 6: 舔毛/洗脸 */
+        .state-6 { animation: row6 1s steps(4) infinite; }
+        /* Row 7: 浅睡眠 */
+        .state-7 { animation: row7 2s steps(4) infinite; }
+        /* Row 8: 深度蜷缩睡眠 */
+        .state-8 { animation: row8 2.5s steps(4) infinite; }
+
+        @keyframes row1 { 0% { background-position: 0px 0px; } 100% { background-position: -384px 0px; } }
+        @keyframes row2 { 0% { background-position: 0px -96px; } 100% { background-position: -384px -96px; } }
+        @keyframes row3 { 0% { background-position: 0px -192px; } 100% { background-position: -384px -192px; } }
+        @keyframes row4 { 0% { background-position: 0px -288px; } 100% { background-position: -384px -288px; } }
+        @keyframes row5 { 0% { background-position: 0px -384px; } 100% { background-position: -384px -384px; } }
+        @keyframes row6 { 0% { background-position: 0px -480px; } 100% { background-position: -384px -480px; } }
+        @keyframes row7 { 0% { background-position: 0px -576px; } 100% { background-position: -384px -576px; } }
+        @keyframes row8 { 0% { background-position: 0px -672px; } 100% { background-position: -384px -672px; } }
+
+        /* UI 组件样式 */
+        #context-menu { position: absolute; top: 10px; left: 10px; background: #ffffff; border: 3px solid #3d2314; border-radius: 6px; padding: 4px; display: none; z-index: 100; box-shadow: 2px 2px 0px rgba(0,0,0,0.2); font-weight: bold; color: #3d2314; white-space: nowrap; }
+        .menu-item { padding: 6px 10px; cursor: pointer; border-radius: 4px; font-size: 14px; }
+        .menu-item:hover { background-color: #e67e22; color: white; }
+        #rename-modal { position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%); background: rgba(255, 255, 255, 0.95); border: 3px solid #3d2314; border-radius: 6px; padding: 10px; display: none; z-index: 200; box-shadow: 4px 4px 0px rgba(0,0,0,0.2); text-align: center; }
+        #rename-modal input { font-family: 'Courier New', Courier, monospace; font-weight: bold; font-size: 14px; width: 100px; padding: 4px; margin-bottom: 8px; border: 2px solid #3d2314; border-radius: 4px; outline: none; text-align: center; }
+        #rename-modal button { font-family: 'Courier New', Courier, monospace; font-weight: bold; font-size: 12px; background: #e67e22; color: white; border: 2px solid #3d2314; cursor: pointer; border-radius: 4px; padding: 4px 12px; }
+    </style>
+</head>
+<body>
+    <div class="pywebview-drag-region">
+        <div id="clock-display">HH:MM</div>
+        <div class="cat-container state-1" id="orange-cat"></div>
+    </div>
+
+    <div id="context-menu">
+        <div class="menu-item" id="menu-name">名字: 读取中...</div>
+        <div class="menu-item" id="menu-quit">去睡觉 (退出)</div>
+    </div>
+    <div id="rename-modal">
+        <div style="font-size: 12px; color: #3d2314; margin-bottom: 5px;">给小猫起个名字吧：</div>
+        <input type="text" id="cat-name-input" maxlength="8" placeholder="未命名小橘"><br>
+        <button id="save-name-btn">确定</button>
+    </div>
+
+    <script>
+        const cat = document.getElementById('orange-cat');
+        const menu = document.getElementById('context-menu');
+        const clockDisplay = document.getElementById('clock-display');
+        const nameMenuItem = document.getElementById('menu-name');
+        const modal = document.getElementById('rename-modal');
+        const input = document.getElementById('cat-name-input');
+        const saveBtn = document.getElementById('save-name-btn');
+        
+        // 加载图片
+        const catImageDataUri = '{CAT_IMAGE_BASE64}'; 
+        if (catImageDataUri && catImageDataUri !== '{CAT_IMAGE_BASE64}') { cat.style.backgroundImage = 'url(' + catImageDataUri + ')'; }
+
+        // 记忆系统
+        let catName = '未命名小橘';
+        try { catName = localStorage.getItem('pixelCatName') || '未命名小橘'; } catch (e) {}
+        nameMenuItem.innerText = `名字: ${catName}`;
+
+        // 交互逻辑
+        nameMenuItem.addEventListener('mousedown', function(e) { e.stopPropagation(); menu.style.display = 'none'; input.value = catName; modal.style.display = 'block'; input.focus(); });
+        saveBtn.addEventListener('mousedown', function(e) { e.stopPropagation(); if (input.value.trim() !== '') { catName = input.value.trim(); nameMenuItem.innerText = `名字: ${catName}`; try { localStorage.setItem('pixelCatName', catName); } catch(e){} } modal.style.display = 'none'; });
+        
+        // 【核心修复】：点击空白处隐藏菜单和起名卡片
+        document.addEventListener('mousedown', function(e) { 
+            if (e.button !== 2) { // 如果不是右键
+                menu.style.display = 'none'; 
+                // 如果点击的地方不在起名卡片内部，就关闭卡片
+                if (modal.style.display === 'block' && !modal.contains(e.target)) {
+                    modal.style.display = 'none';
+                }
+            }
+        });
+        
+        cat.addEventListener('mousedown', function(e) { if(e.button !== 2 && !isWalking) { setCatState(6); /* 点击就舔毛 */ setTimeout(() => { if(!isWalking) setCatState(1); }, 1000); } });
+        document.oncontextmenu = function(e) { e.preventDefault(); menu.style.display = 'block'; return false; };
+        document.getElementById('menu-quit').addEventListener('mousedown', function(e) { e.stopPropagation(); if (window.pywebview && window.pywebview.api) window.pywebview.api.quit_app(); });
+
+        // 时钟
+        function updateClock() { const now = new Date(); clockDisplay.innerText = String(now.getHours()).padStart(2, '0') + ":" + String(now.getMinutes()).padStart(2, '0'); }
+        updateClock(); setInterval(updateClock, 1000);
+
+        // --- 【终极 AI 大脑】：八大形态全控制 + 自由二维漫步 ---
+        let isWalking = false;
+        let walkInterval;
+
+        // 状态清除函数
+        function setCatState(stateNum) {
+            // 清除所有的 state- 类
+            cat.className = 'cat-container'; 
+            // 加上新的类
+            cat.classList.add('state-' + stateNum);
+        }
+
+        function thinkAndAct() {
+            if (isWalking) return;
+            
+            let roll = Math.random();
+            if (roll < 0.35) { startFreeWalking(); }           // 35% 自由漫步
+            else if (roll < 0.50) { setCatState(5); }          // 15% 坐下
+            else if (roll < 0.65) { setCatState(6); }          // 15% 舔毛
+            else if (roll < 0.80) { setCatState(7); }          // 15% 浅睡
+            else if (roll < 0.90) { setCatState(8); }          // 10% 深度蜷缩
+            else { setCatState(1); }                           // 10% 正面发呆
+        }
+        setInterval(thinkAndAct, 2000); 
+
+        function startFreeWalking() {
+            isWalking = true;
+            
+            // 随机生成二维移动向量 (X 和 Y 都有可能)
+            let vx = (Math.random() * 2 - 1); // -1 到 1 之间
+            let vy = (Math.random() * 2 - 1); // -1 到 1 之间
+            
+            // 确保它不会原地踏步，给个最小速度
+            if (Math.abs(vx) < 0.3) vx = vx > 0 ? 0.8 : -0.8;
+            if (Math.abs(vy) < 0.3) vy = vy > 0 ? 0.8 : -0.8;
+
+            // 根据向量的方向，决定播放哪个动画帧
+            function updateWalkAnimation(dirX, dirY) {
+                if (Math.abs(dirX) > Math.abs(dirY)) {
+                    // 水平移动为主
+                    if (dirX > 0) setCatState(2); // 向右
+                    else setCatState(4); // 向左
+                } else {
+                    // 垂直移动为主
+                    if (dirY > 0) setCatState(1); // 向下 (正面)
+                    else setCatState(3); // 向上 (背影)
+                }
+            }
+            updateWalkAnimation(vx, vy);
+
+            let steps = 0;
+            const maxSteps = 40; 
+            const speed = 5; // 移动速度
+            
+            walkInterval = setInterval(() => {
+                if (window.pywebview && window.pywebview.api) {
+                    // 呼叫 Python 大腿，传入二维坐标！
+                    window.pywebview.api.move_window(vx * speed, vy * speed, window.screen.availWidth, window.screen.availHeight).then(hits => {
+                        // hits[0] 是 X轴撞墙，hits[1] 是 Y轴撞墙
+                        let bounced = false;
+                        if (hits[0]) { vx *= -1; bounced = true; } // 撞左右墙反弹
+                        if (hits[1]) { vy *= -1; bounced = true; } // 撞上下墙反弹
+                        
+                        // 如果撞墙反弹了，重新调整动画朝向
+                        if (bounced) updateWalkAnimation(vx, vy); 
+                    });
+                }
+                
+                steps++;
+                // 走累了就停下来
+                if (steps >= maxSteps || Math.random() < 0.02) { 
+                    clearInterval(walkInterval); 
+                    isWalking = false; 
+                    setCatState(1); // 停下来恢复正面
+                }
+            }, 100);
+        }
+    </script>
+</body>
+</html>
