@@ -3,60 +3,40 @@
 <head>
     <meta charset="UTF-8">
     <style>
-        /* V5.0 增加对话气泡系统 */
+        /* V1.7：修复定时器内存泄漏 + 灵动 AI 节奏 */
         body, html { margin: 0; padding: 0; overflow: hidden; background-color: transparent; width: 100%; height: 100%; user-select: none; font-family: 'Courier New', Courier, monospace; font-weight: 900; image-rendering: pixelated; }
         .pywebview-drag-region { width: 100%; height: 100%; display: flex; flex-direction: column; justify-content: center; align-items: center; position: relative; }
         
-        #clock-display { font-size: 20px; color: #3d2314; background: rgba(255, 255, 255, 0.95); border: 3px solid #3d2314; border-radius: 6px; padding: 2px 8px; margin-bottom: -22px; position: relative; z-index: 10; box-shadow: 2px 2px 0px rgba(0,0,0,0.15); }
-        
+        #clock-display { font-size: 20px; color: #3d2314; background: rgba(255, 255, 255, 0.95); border: 3px solid #3d2314; border-radius: 6px; padding: 2px 8px; margin-bottom: -15px; position: relative; z-index: 10; box-shadow: 2px 2px 0px rgba(0,0,0,0.15); transition: opacity 0.5s ease; opacity: 1; }
         .cat-container { width: 96px; height: 96px; background-image: url('{CAT_IMAGE_BASE64}'); background-size: 384px 768px; background-repeat: no-repeat; transition: transform 0.2s; position: relative; cursor: grab; z-index: 5; }
-        .cat-container:active { cursor: grabbing; }
 
-        /* 八大形态 */
-        .state-1 { animation: row1 1s steps(4) infinite; }
-        .state-2 { animation: row2 0.6s steps(4) infinite; }
-        .state-3 { animation: row3 0.6s steps(4) infinite; }
-        .state-4 { animation: row4 0.6s steps(4) infinite; }
-        .state-5 { animation: row5 1.5s steps(4) infinite; }
-        .state-6 { animation: row6 1s steps(4) infinite; }
-        .state-7 { animation: row7 2s steps(4) infinite; }
-        .state-8 { animation: row8 2.5s steps(4) infinite; }
+        .pose-sit-front-1 { background-position: 0px 0px; }       
+        .pose-sit-side-1 { background-position: 0px -384px; }     
 
-        @keyframes row1 { 0% { background-position: 0px 0px; } 100% { background-position: -384px 0px; } }
-        @keyframes row2 { 0% { background-position: 0px -96px; } 100% { background-position: -384px -96px; } }
-        @keyframes row3 { 0% { background-position: 0px -192px; } 100% { background-position: -384px -192px; } }
-        @keyframes row4 { 0% { background-position: 0px -288px; } 100% { background-position: -384px -288px; } }
-        @keyframes row5 { 0% { background-position: 0px -384px; } 100% { background-position: -384px -384px; } }
-        @keyframes row6 { 0% { background-position: 0px -480px; } 100% { background-position: -384px -480px; } }
-        @keyframes row7 { 0% { background-position: 0px -576px; } 100% { background-position: -384px -576px; } }
-        @keyframes row8 { 0% { background-position: 0px -672px; } 100% { background-position: -384px -672px; } }
+        @keyframes animWalkDown { 0% { background-position: 0px -96px; } 100% { background-position: -384px -96px; } }
+        .anim-walk-down { animation: animWalkDown 0.6s steps(4) infinite; } 
 
-        /* 【新功能】：对话气泡 UI */
-        #chat-bubble {
-            position: absolute;
-            bottom: 120px; /* 悬浮在时钟上方 */
-            background: #ffffff;
-            border: 3px solid #3d2314;
-            border-radius: 8px;
-            padding: 6px 12px;
-            font-size: 13px;
-            font-weight: bold;
-            color: #3d2314;
-            opacity: 0; /* 默认隐藏 */
-            transition: opacity 0.3s;
-            pointer-events: none;
-            white-space: nowrap;
-            box-shadow: 2px 2px 0px rgba(0,0,0,0.15);
-            z-index: 20;
-        }
-        /* 气泡的小尾巴 */
-        #chat-bubble::after { content: ''; position: absolute; bottom: -8px; left: 50%; transform: translateX(-50%); border-width: 5px 5px 0; border-style: solid; border-color: #3d2314 transparent transparent transparent; }
+        @keyframes animWalkUp { 0% { background-position: 0px -192px; } 100% { background-position: -384px -192px; } }
+        .anim-walk-up { animation: animWalkUp 0.6s steps(4) infinite; }   
 
-        /* 菜单 UI */
-        #context-menu { position: absolute; top: 10px; left: 10px; background: #ffffff; border: 3px solid #3d2314; border-radius: 6px; padding: 4px; display: none; z-index: 100; box-shadow: 2px 2px 0px rgba(0,0,0,0.2); font-weight: bold; color: #3d2314; white-space: nowrap; }
+        @keyframes animWalkSide { 0% { background-position: 0px -288px; } 100% { background-position: -384px -288px; } }
+        .anim-walk-side { animation: animWalkSide 0.6s steps(4) infinite; } 
+
+        @keyframes animLickPaw { 0% { background-position: 0px -480px; } 100% { background-position: -384px -480px; } }
+        .anim-lick-paw { animation: animLickPaw 1s steps(4) infinite; }     
+
+        @keyframes animStretch { 0% { background-position: 0px -576px; } 100% { background-position: -384px -576px; } }
+        .anim-stretch { animation: animStretch 1s steps(4) forwards; }     
+
+        @keyframes animSleepDeep { 0% { background-position: -192px -672px; } 100% { background-position: -384px -672px; } }
+        .anim-sleep-deep { animation: animSleepDeep 2s steps(2) infinite; } 
+
+        #chat-bubble { position: absolute; bottom: 115px; background: #ffffff; border: 3px solid #3d2314; border-radius: 8px; padding: 8px 12px; min-width: 60px; max-width: 150px; font-size: 13px; font-weight: bold; color: #3d2314; opacity: 0; transition: opacity 0.5s ease; pointer-events: none; white-space: normal; word-wrap: break-word; text-align: center; box-shadow: 2px 2px 0px rgba(0,0,0,0.15); z-index: 100; box-sizing: border-box; }
+        #chat-bubble::after { content: ''; position: absolute; bottom: -8px; left: 50%; transform: translateX(-50%); border-width: 8px 8px 0; border-style: solid; border-color: #3d2314 transparent transparent transparent; }
+        #context-menu { position: absolute; top: 10px; left: 10px; background: #ffffff; border: 3px solid #3d2314; border-radius: 6px; padding: 4px; display: none; z-index: 1000; box-shadow: 2px 2px 0px rgba(0,0,0,0.2); font-weight: bold; color: #3d2314; white-space: nowrap; }
         .menu-item { padding: 6px 10px; cursor: pointer; border-radius: 4px; font-size: 14px; }
         .menu-item:hover { background-color: #e67e22; color: white; }
-        #rename-modal { position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%); background: rgba(255, 255, 255, 0.95); border: 3px solid #3d2314; border-radius: 6px; padding: 10px; display: none; z-index: 200; box-shadow: 4px 4px 0px rgba(0,0,0,0.2); text-align: center; }
+        #rename-modal { position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%); background: rgba(255, 255, 255, 0.95); border: 3px solid #3d2314; border-radius: 6px; padding: 10px; display: none; z-index: 2000; box-shadow: 4px 4px 0px rgba(0,0,0,0.2); text-align: center; }
         #rename-modal input { font-family: 'Courier New', Courier, monospace; font-weight: bold; font-size: 14px; width: 100px; padding: 4px; margin-bottom: 8px; border: 2px solid #3d2314; border-radius: 4px; outline: none; text-align: center; }
         #rename-modal button { font-family: 'Courier New', Courier, monospace; font-weight: bold; font-size: 12px; background: #e67e22; color: white; border: 2px solid #3d2314; cursor: pointer; border-radius: 4px; padding: 4px 12px; }
     </style>
@@ -64,118 +44,109 @@
 <body>
     <div class="pywebview-drag-region">
         <div id="chat-bubble">喵~</div>
-        
         <div id="clock-display">HH:MM</div>
-        <div class="cat-container state-1" id="orange-cat"></div>
+        <div class="cat-container pose-sit-front-1" id="orange-cat"></div>
     </div>
-
-    <div id="context-menu">
-        <div class="menu-item" id="menu-name">名字: 读取中...</div>
-        <div class="menu-item" id="menu-quit">去睡觉 (退出)</div>
-    </div>
-    <div id="rename-modal">
-        <div style="font-size: 12px; color: #3d2314; margin-bottom: 5px;">给小猫起个名字吧：</div>
-        <input type="text" id="cat-name-input" maxlength="8" placeholder="未命名小橘"><br>
-        <button id="save-name-btn">确定</button>
-    </div>
+    <div id="context-menu"><div class="menu-item" id="menu-name">名字: 读取中...</div><div class="menu-item" id="menu-quit">去睡觉 (退出)</div></div>
+    <div id="rename-modal"><div style="font-size: 12px; color: #3d2314; margin-bottom: 5px;">给小猫起个名字吧：</div><input type="text" id="cat-name-input" maxlength="8" placeholder="未命名小橘"><br><button id="save-name-btn">确定</button></div>
 
     <script>
         const cat = document.getElementById('orange-cat');
-        const menu = document.getElementById('context-menu');
         const clockDisplay = document.getElementById('clock-display');
-        const nameMenuItem = document.getElementById('menu-name');
-        const modal = document.getElementById('rename-modal');
-        const input = document.getElementById('cat-name-input');
-        const saveBtn = document.getElementById('save-name-btn');
         const chatBubble = document.getElementById('chat-bubble');
         
         const catImageDataUri = '{CAT_IMAGE_BASE64}'; 
         if (catImageDataUri && catImageDataUri !== '{CAT_IMAGE_BASE64}') { cat.style.backgroundImage = 'url(' + catImageDataUri + ')'; }
 
-        let catName = '未命名小橘';
-        try { catName = localStorage.getItem('pixelCatName') || '未命名小橘'; } catch (e) {}
-        nameMenuItem.innerText = `名字: ${catName}`;
-
-        nameMenuItem.addEventListener('mousedown', function(e) { e.stopPropagation(); menu.style.display = 'none'; input.value = catName; modal.style.display = 'block'; input.focus(); });
-        saveBtn.addEventListener('mousedown', function(e) { e.stopPropagation(); if (input.value.trim() !== '') { catName = input.value.trim(); nameMenuItem.innerText = `名字: ${catName}`; try { localStorage.setItem('pixelCatName', catName); } catch(e){} } modal.style.display = 'none'; });
-        
-        document.addEventListener('mousedown', function(e) { 
-            if (e.button !== 2) { menu.style.display = 'none'; if (modal.style.display === 'block' && !modal.contains(e.target)) { modal.style.display = 'none'; } }
-        });
-        
-        cat.addEventListener('mousedown', function(e) { if(e.button !== 2 && !isWalking) { setCatState(6); setTimeout(() => { if(!isWalking) setCatState(1); }, 1000); } });
-        document.oncontextmenu = function(e) { e.preventDefault(); menu.style.display = 'block'; return false; };
-        document.getElementById('menu-quit').addEventListener('mousedown', function(e) { e.stopPropagation(); if (window.pywebview && window.pywebview.api) window.pywebview.api.quit_app(); });
+        // 对话气泡与时钟
+        const dialogues = [
+            "喵~ 铲屎官辛苦啦！", "本喵想吃小鱼干了...", "Zzz... (打呼噜)", "Bug 退散！代码必过！", "摸摸我，我就告诉你 Bug 在哪！喵~", 
+            "本喵在想：你的代码要是能像我一样可爱就好了。", "主人的键盘敲得真好听，像是在弹钢琴！", "累了就看看窗外，我会在这里守着你。", 
+            "Python 报错了？别慌，本喵陪你一起抓 Bug！", "新书选题有灵感了吗？不如让我用猫爪帮你挑一个？",
+            "你的代码排版就像蒙德里安的画一样，充满秩序和美感！", "今天好像闻到了好闻的玫瑰香水味，好香呀~"
+        ];
+        function trySpeak() { 
+            if (Math.random() < 0.40 && !cat.className.includes('anim-sleep')) { 
+                chatBubble.innerText = dialogues[Math.floor(Math.random() * dialogues.length)]; 
+                chatBubble.style.opacity = 1; clockDisplay.style.opacity = 0; 
+                setTimeout(() => { chatBubble.style.opacity = 0; clockDisplay.style.opacity = 1; }, 5000); 
+            } 
+        }
+        setInterval(trySpeak, 12000);
 
         function updateClock() { const now = new Date(); clockDisplay.innerText = String(now.getHours()).padStart(2, '0') + ":" + String(now.getMinutes()).padStart(2, '0'); }
         updateClock(); setInterval(updateClock, 1000);
+        
+        // 菜单与名字存储
+        let catName = '未命名小橘'; try { catName = localStorage.getItem('pixelCatName') || '未命名小橘'; } catch (e) {}
+        const nameMenuItem = document.getElementById('menu-name'); const modal = document.getElementById('rename-modal'); const input = document.getElementById('cat-name-input'); const saveBtn = document.getElementById('save-name-btn');
+        if(nameMenuItem) nameMenuItem.innerText = `名字: ${catName}`;
+        if(nameMenuItem && modal && input) { nameMenuItem.addEventListener('mousedown', function(e) { e.stopPropagation(); document.getElementById('context-menu').style.display = 'none'; input.value = catName; modal.style.display = 'block'; input.focus(); }); }
+        if(saveBtn && modal && input) { saveBtn.addEventListener('mousedown', function(e) { e.stopPropagation(); if (input.value.trim() !== '') { catName = input.value.trim(); nameMenuItem.innerText = `名字: ${catName}`; try { localStorage.setItem('pixelCatName', catName); } catch(e){} } modal.style.display = 'none'; }); }
+        
+        cat.addEventListener('mousedown', function(e) { if(e.button !== 2) { transitionToRest(ANIM_LICK_PAW); } });
+        document.oncontextmenu = function(e) { e.preventDefault(); document.getElementById('context-menu').style.display = 'block'; return false; };
+        document.getElementById('context-menu').addEventListener('mouseleave', function() { this.style.display = 'none'; });
+        document.getElementById('menu-quit').addEventListener('mousedown', function(e) { e.stopPropagation(); if (window.pywebview && window.pywebview.api) window.pywebview.api.quit_app(); });
 
-        // --- 【新功能】：智能对话系统 ---
-        const dialogues = [
-            "喵~ 铲屎官辛苦啦！",
-            "本喵想吃小鱼干了...",
-            "Zzz... (打呼噜)",
-            "Bug 退散！代码必过！",
-            "今天也要开心哦！",
-            "别光看着，右键摸摸我呀！"
-        ];
+        // --- 核心 AI 控制 ---
+        const POSE_SIT_FRONT = 'pose-sit-front-1'; const POSE_SIT_SIDE = 'pose-sit-side-1';
+        const ANIM_WALK_DOWN = 'anim-walk-down'; const ANIM_WALK_UP = 'anim-walk-up'; const ANIM_WALK_SIDE = 'anim-walk-side';
+        const ANIM_LICK_PAW = 'anim-lick-paw'; const ANIM_STRETCH = 'anim-stretch'; const ANIM_SLEEP_DEEP = 'anim-sleep-deep';
+        const sleep = (ms) => new Promise(resolve => setTimeout(resolve, ms));
 
-        function trySpeak() {
-            // 每次检查有 30% 的概率说话，并且它不能在睡觉
-            if (Math.random() < 0.30 && !cat.classList.contains('state-7') && !cat.classList.contains('state-8')) {
-                const randomMsg = dialogues[Math.floor(Math.random() * dialogues.length)];
-                chatBubble.innerText = randomMsg;
-                chatBubble.style.opacity = 1; // 显示气泡
-                
-                // 3秒后自动消失
-                setTimeout(() => { chatBubble.style.opacity = 0; }, 3000);
+        let isWalking = false;
+        let walkInterval; // 全局遥控器声明在这里
+
+        async function transitionToRest(newRestState) {
+            if (isWalking) { clearInterval(walkInterval); isWalking = false; }
+            if (newRestState === ANIM_STRETCH) {
+                cat.className = 'cat-container ' + ANIM_STRETCH; 
+                await sleep(1500); 
+                cat.className = 'cat-container ' + POSE_SIT_FRONT; 
+            } else if (newRestState === ANIM_LICK_PAW) {
+                cat.className = 'cat-container ' + ANIM_LICK_PAW; 
+                await sleep(3000); 
+                cat.className = 'cat-container ' + POSE_SIT_SIDE; 
+            } else {
+                cat.className = 'cat-container ' + newRestState;
             }
         }
-        // 每隔 8 秒思考一次要不要说话
-        setInterval(trySpeak, 8000);
-
-        // --- AI 大脑及行走逻辑 ---
-        let isWalking = false;
-        let walkInterval;
-
-        function setCatState(stateNum) { cat.className = 'cat-container'; cat.classList.add('state-' + stateNum); }
-
+        
         function thinkAndAct() {
             if (isWalking) return;
             let roll = Math.random();
-            if (roll < 0.35) { startFreeWalking(); }           
-            else if (roll < 0.50) { setCatState(5); }          
-            else if (roll < 0.65) { setCatState(6); }          
-            else if (roll < 0.80) { setCatState(7); }          
-            else if (roll < 0.90) { setCatState(8); }          
-            else { setCatState(1); }                           
+            // 节奏调整：更匀称的概率分配
+            if (roll < 0.25) { startFreeWalking(); }                    // 25% 走路
+            else if (roll < 0.45) { transitionToRest(ANIM_LICK_PAW); }   // 20% 舔毛
+            else if (roll < 0.55) { transitionToRest(ANIM_STRETCH); }    // 10% 伸懒腰
+            else if (roll < 0.70) { transitionToRest(ANIM_SLEEP_DEEP); } // 15% 睡觉
+            else if (roll < 0.85) { transitionToRest(POSE_SIT_SIDE); }   // 15% 侧坐
+            else { transitionToRest(POSE_SIT_FRONT); }                   // 15% 正坐
         }
-        setInterval(thinkAndAct, 2000); 
+        setInterval(thinkAndAct, 8000); // 【核心调整】：每8秒决策一次，告别死机感
 
         function startFreeWalking() {
+            if (isWalking) return;
             isWalking = true;
             let vx = (Math.random() * 2 - 1); let vy = (Math.random() * 2 - 1); 
             if (Math.abs(vx) < 0.3) vx = vx > 0 ? 0.8 : -0.8; if (Math.abs(vy) < 0.3) vy = vy > 0 ? 0.8 : -0.8;
 
             function updateWalkAnimation(dirX, dirY) {
-                if (Math.abs(dirX) > Math.abs(dirY)) { if (dirX > 0) setCatState(2); else setCatState(4); } 
-                else { if (dirY > 0) setCatState(1); else setCatState(3); }
+                if (Math.abs(dirX) > Math.abs(dirY)) { cat.className = 'cat-container ' + ANIM_WALK_SIDE; } 
+                else { 
+                    if (dirY > 0) cat.className = 'cat-container ' + ANIM_WALK_DOWN; 
+                    else cat.className = 'cat-container ' + ANIM_WALK_UP;
+                }
             }
             updateWalkAnimation(vx, vy);
-
-            let steps = 0; const maxSteps = 40; const speed = 5; 
             
+            let steps = 0; const maxSteps = 45; 
+            // 【核心修复】：去掉了 let，直接使用全局遥控器！
             walkInterval = setInterval(() => {
-                if (window.pywebview && window.pywebview.api) {
-                    window.pywebview.api.move_window(vx * speed, vy * speed, window.screen.availWidth, window.screen.availHeight).then(hits => {
-                        let bounced = false;
-                        if (hits[0]) { vx *= -1; bounced = true; } 
-                        if (hits[1]) { vy *= -1; bounced = true; } 
-                        if (bounced) updateWalkAnimation(vx, vy); 
-                    });
-                }
-                steps++;
-                if (steps >= maxSteps || Math.random() < 0.02) { clearInterval(walkInterval); isWalking = false; setCatState(1); }
+                if (window.pywebview && window.pywebview.api) { window.pywebview.api.move_window(vx * 4, vy * 4, window.screen.availWidth, window.screen.availHeight).then(hits => { if (hits[0]) vx *= -1; if (hits[1]) vy *= -1; updateWalkAnimation(vx, vy); }); }
+                steps++; 
+                if (steps >= maxSteps || Math.random() < 0.01) { transitionToRest(POSE_SIT_FRONT); }
             }, 100);
         }
     </script>
