@@ -1,218 +1,382 @@
 <!DOCTYPE html>
 <html lang="en">
+
 <head>
     <meta charset="UTF-8">
     <style>
-        /* V3.3 最终修正版：修复失踪Bug + 菜单自动消失 + 气泡下压贴脸 */
-        body, html { margin: 0; padding: 0; overflow: hidden; background-color: transparent; width: 100%; height: 100%; user-select: none; font-family: 'Courier New', Courier, monospace; font-weight: 900; image-rendering: pixelated; }
-        .pywebview-drag-region { width: 100%; height: 100%; display: flex; flex-direction: column; justify-content: space-between; align-items: center; position: relative; }
-        
-        /* 🐱 喵可以：百宝袋 UI */
-        #context-menu { position: absolute; top: 0; left: 50%; transform: translateX(-50%); background: #ffffff; border: 3px solid #3d2314; border-radius: 8px; padding: 5px; display: none; z-index: 1000; box-shadow: 4px 4px 0px rgba(0,0,0,0.15); width: 135px; }
-        .menu-header { font-size: 12px; color: #e67e22; text-align: center; border-bottom: 2px solid #eee; margin-bottom: 5px; padding-bottom: 4px; font-weight: bold; }
-        
-        .accordion-btn { padding: 4px 8px; cursor: pointer; border-radius: 4px; font-size: 12px; color: #8e44ad; font-weight: bold; margin-bottom: 2px; }
-        .accordion-btn:hover { background: #f7f0ff; }
-        .accordion-content { display: none; padding-left: 5px; border-left: 2px dashed #eee; margin-left: 5px; margin-bottom: 4px; flex-direction: column; gap: 2px; }
-        
-        .menu-btn { padding: 4px 6px; cursor: pointer; border-radius: 4px; font-size: 11px; color: #3d2314; text-align: left; }
-        .menu-btn:hover { background: #e67e22; color: white; }
-        .feed-btn { color: #2ecc71; border-top: 2px solid #eee; margin-top: 5px; padding-top: 5px; font-weight: bold; text-align: center; }
-        
-        .scrollable { max-height: 85px; overflow-y: auto; scrollbar-width: thin; scrollbar-color: #e67e22 #eee; }
-        .scrollable::-webkit-scrollbar { width: 4px; }
-        .scrollable::-webkit-scrollbar-thumb { background-color: #e67e22; border-radius: 4px; }
-
-        /* 【核心修复】：时钟和气泡深度下压，贴近猫头 */
-        #clock-display { font-size: 14px; color: #3d2314; background: white; border: 2px solid #3d2314; border-radius: 6px; padding: 1px 5px; position: absolute; bottom: 68px; z-index: 10; transition: opacity 0.5s; }
-        
-        #chat-bubble { 
-            position: absolute; bottom: 78px; /* 压到头顶，不再隔空 */
-            background: #e1f3d8; border: 3px solid #3d2314; border-radius: 14px; 
-            padding: 6px 10px; font-size: 11px; opacity: 0; transition: opacity 0.5s; 
-            z-index: 20; text-align: center; width: 130px; line-height: 1.3; word-wrap: break-word; box-sizing: border-box; 
+        /* V4.0 灵魂发布版：自由呓语系统 + 参考图级圆润像素气泡 + 零 UI */
+        body,
+        html {
+            margin: 0;
+            padding: 0;
+            overflow: hidden;
+            background-color: transparent;
+            width: 100%;
+            height: 100%;
+            user-select: none;
+            font-family: 'Courier New', monospace;
+            font-weight: 900;
+            image-rendering: pixelated;
         }
-        #chat-bubble::after { content: ''; position: absolute; bottom: -8px; left: 50%; transform: translateX(-50%); border-width: 8px 8px 0; border-style: solid; border-color: #3d2314 transparent transparent transparent; }
 
-        .pixel-icon { display: inline-block; width: 14px; height: 14px; vertical-align: bottom; image-rendering: pixelated; margin: 0 2px; }
-        .cat-container { width: 96px; height: 96px; background-size: 384px 768px; background-repeat: no-repeat; cursor: grab; z-index: 5; margin-top: auto; }
+        .pywebview-drag-region {
+            width: 100%;
+            height: 100%;
+            display: flex;
+            flex-direction: column;
+            justify-content: flex-end;
+            align-items: center;
+            position: relative;
+        }
 
-        /* 动画库修正：防止停在透明帧 */
-        .pose-sit-front-1 { background-position: 0px 0px; } .pose-sit-side-1 { background-position: 0px -384px; }
-        @keyframes animWalkDown { 0% { background-position: 0px -96px; } 100% { background-position: -384px -96px; } } .anim-walk-down { animation: animWalkDown 0.6s steps(4) infinite; }
-        @keyframes animWalkUp { 0% { background-position: 0px -192px; } 100% { background-position: -384px -192px; } } .anim-walk-up { animation: animWalkUp 0.6s steps(4) infinite; }
-        @keyframes animWalkSide { 0% { background-position: 0px -288px; } 100% { background-position: -384px -288px; } } .anim-walk-side { animation: animWalkSide 0.6s steps(4) infinite; }
-        @keyframes animLickPaw { 0% { background-position: 0px -480px; } 100% { background-position: -384px -480px; } } .anim-lick-paw { animation: animLickPaw 1s steps(4) infinite; }
-        @keyframes animStretch { 0% { background-position: 0px -576px; } 100% { background-position: -288px -576px; } } .anim-stretch { animation: animStretch 1s steps(3) forwards; }
-        @keyframes animSleepDeep { 0% { background-position: -192px -672px; } 100% { background-position: -384px -672px; } } .anim-sleep-deep { animation: animSleepDeep 2s steps(2) infinite; }
+      /* 1. 极简右键菜单：变成圆胖的像素气泡 */
+      #native-menu { 
+            position: absolute; 
+            top: 20px; 
+            right: 20px; 
+            background: #ffffff; 
+            border: 3px solid #3d2314;  /* 加粗！这就是像素风的颗粒感描边 */
+            border-radius: 20px;        /* 加大圆角！让它变得像个胖气泡 */
+            padding: 10px 0; 
+            display: none; 
+            z-index: 9999; 
+            box-shadow: 4px 4px 0px rgba(0,0,0,0.15); /* 硬边缘阴影，去掉模糊感 */
+            width: 120px; 
+            overflow: visible;          /* 允许气泡的小尾巴露出来 */
+        }
+
+        /* 给菜单加上一个朝左下方的像素小尾巴（就像你参考图那样） */
+        #native-menu::after { 
+            content: ''; position: absolute; bottom: -11px; left: 25px; 
+            border-width: 10px 10px 0; border-style: solid; border-color: #3d2314 transparent transparent transparent; 
+        }
+        #native-menu::before { 
+            content: ''; position: absolute; bottom: -6px; left: 28px; 
+            border-width: 7px 7px 0; border-style: solid; border-color: #ffffff transparent transparent transparent; 
+            z-index: 1; 
+        }
+
+        /* 2. 菜单按钮：去掉现代感，统一像素字体 */
+        .native-btn { 
+            padding: 8px 12px; 
+            cursor: pointer; 
+            font-size: 14px; 
+            color: #3d2314; 
+            font-weight: bold; 
+            text-align: center; 
+            font-family: inherit; /* 强制继承全局的像素字体，不要系统的平滑字体 */
+        }
+        
+        .native-btn:hover { 
+            background: #e1f3d8; /* 鼠标放上去变成清新的浅绿色 */
+        }
+      
+        /* V3.8 黄金比例时钟，气泡贴脸下定位依然完美 */
+        #clock-display {
+            font-size: 18px;
+            color: #3d2314;
+            background: white;
+            border: 2.5px solid #3d2314;
+            border-radius: 6px;
+            padding: 1px 5px;
+            position: absolute;
+            bottom: 70px;
+            z-index: 100;
+            transition: opacity 0.5s;
+        }
+
+        /* 【核心重构】：参考图级 圆润像素尖角气泡 (Target: image_4.png) */
+        #chat-bubble {
+            position: absolute;
+            bottom: 82px;
+            /* 紧贴猫头 (96px高) */
+            background: #ffffff;
+            /* 白底，和参考图一致 */
+            border: 3px solid #3d2314;
+            border-radius: 20px;
+            padding: 10px 14px;
+            font-size: 13px;
+            opacity: 0;
+            transition: opacity 0.5s;
+            z-index: 200;
+            text-align: center;
+            width: 140px;
+            line-height: 1.3;
+            word-wrap: break-word;
+            box-sizing: border-box;
+        }
+
+        /* 【核心重构】：气泡外层尖角 */
+        #chat-bubble::after {
+            content: '';
+            position: absolute;
+            bottom: -11px;
+            left: 50%;
+            transform: translateX(-50%);
+            /* 像素风尖角样式 */
+            border-width: 10px 10px 0;
+            border-style: solid;
+            border-color: #3d2314 transparent transparent transparent;
+        }
+
+        /* 【核心重构】：气泡内层白色镂空 (盖在上面形成粗边框尖角) */
+        #chat-bubble::before {
+            content: '';
+            position: absolute;
+            bottom: -6px;
+            left: 50%;
+            transform: translateX(-50%);
+            border-width: 8px 8px 0;
+            border-style: solid;
+            border-color: #ffffff transparent transparent transparent;
+            z-index: 1;
+            /* 盖在 after 之上 */
+        }
+
+        .cat-container {
+            width: 96px;
+            height: 96px;
+            background-size: 384px auto;
+            background-repeat: no-repeat;
+            cursor: grab;
+            z-index: 50;
+        }
+
+        /* 动画库 maintained...支持 V3.7 灵动觉醒 */
+        .pose-sit-front-1 {
+            background-position: 0px 0px;
+        }
+
+        .pose-sit-side-1 {
+            background-position: 0px -384px;
+        }
+
+        @keyframes animWalkDown {
+            0% {
+                background-position: 0px -96px;
+            }
+
+            100% {
+                background-position: -384px -96px;
+            }
+        }
+
+        .anim-walk-down {
+            animation: animWalkDown 0.6s steps(4) infinite;
+        }
+
+        @keyframes animWalkUp {
+            0% {
+                background-position: 0px -192px;
+            }
+
+            100% {
+                background-position: -384px -192px;
+            }
+        }
+
+        .anim-walk-up {
+            animation: animWalkUp 0.6s steps(4) infinite;
+        }
+
+        @keyframes animWalkSide {
+            0% {
+                background-position: 0px -288px;
+            }
+
+            100% {
+                background-position: -384px -288px;
+            }
+        }
+
+        .anim-walk-side {
+            animation: animWalkSide 0.6s steps(4) infinite;
+        }
+
+        @keyframes animLickPaw {
+            0% {
+                background-position: 0px -480px;
+            }
+
+            100% {
+                background-position: -384px -480px;
+            }
+        }
+
+        .anim-lick-paw {
+            animation: animLickPaw 1s steps(4) infinite;
+        }
+
+        @keyframes animStretch {
+            0% {
+                background-position: 0px -576px;
+            }
+
+            100% {
+                background-position: -288px -576px;
+            }
+        }
+
+        .anim-stretch {
+            animation: animStretch 1.2s steps(3) forwards;
+        }
+
+        @keyframes animSleepDeep {
+            0% {
+                background-position: -192px -672px;
+            }
+
+            100% {
+                background-position: -384px -672px;
+            }
+        }
+
+        .anim-sleep-deep {
+            animation: animSleepDeep 2s steps(2) infinite;
+        }
+
+        .pixel-icon {
+            display: inline-block;
+            width: 14px;
+            height: 14px;
+            vertical-align: bottom;
+            image-rendering: pixelated;
+            margin: 0 2px;
+        }
     </style>
 </head>
+
 <body>
     <div class="pywebview-drag-region">
         <div id="chat-bubble">喵~</div>
         <div id="clock-display">HH:MM</div>
         <div class="cat-container pose-sit-front-1" id="pixel-cat"></div>
     </div>
-    
-    <div id="context-menu">
-        <div class="menu-header">🐱 喵可以</div>
-        
-        <div class="accordion-btn" id="btn-skills">✨ 猫咪技能 ▼</div>
-        <div class="accordion-content" id="content-skills">
-            <div class="menu-btn" id="menu-focus">⏱️ 25分钟专注</div>
-            <div class="menu-btn" id="menu-murmur">🌙 听句呓语</div>
-            <div class="menu-btn" id="menu-astrology">🔮 星象占星</div>
-            <div class="menu-btn" id="menu-balatro">🃏 抽卡来</div>
-        </div>
 
-        <div class="accordion-btn" id="btn-skins">🎨 我长这样 ▼</div>
-        <div class="accordion-content scrollable" id="content-skins">
-            <div id="skin-list-container"></div>
-        </div>
-
-        <div class="menu-btn feed-btn" id="menu-feed">🥫 喂小鱼干</div>
-        <div class="menu-btn" style="color:#e74c3c; text-align:center;" id="menu-quit">去睡觉</div>
+    <div id="native-menu">
+        <div class="native-btn" id="menu-focus">⏱️ 专注模式</div>
+        <div class="native-btn" id="menu-quit">退出休息</div>
     </div>
 
     <script>
-        var PIXEL_ICONS = {}; 
+        var PIXEL_ICONS = {};
         const cat = document.getElementById('pixel-cat');
         const clockDisplay = document.getElementById('clock-display');
         const chatBubble = document.getElementById('chat-bubble');
-        const menu = document.getElementById('context-menu');
-        
-        function parseIcons(text) {
-            return text.replace(/\[(.*?)\]/g, (match, iconName) => {
-                const b64 = PIXEL_ICONS[iconName];
-                return b64 ? `<img src="${b64}" class="pixel-icon">` : match;
-            });
-        }
+        const menu = document.getElementById('native-menu');
+
+        function parseIcons(text) { return text.replace(/\[(.*?)\]/g, (match, iconName) => { const b64 = PIXEL_ICONS[iconName]; return b64 ? `<img src="${b64}" class="pixel-icon">` : match; }); }
 
         let bubbleTimer;
         function speak(text, duration = 6000) {
-            clearTimeout(bubbleTimer);
-            chatBubble.innerHTML = parseIcons(text);
+            clearTimeout(bubbleTimer); chatBubble.innerHTML = parseIcons(text);
             chatBubble.style.opacity = 1; clockDisplay.style.opacity = 0;
             bubbleTimer = setTimeout(() => { chatBubble.style.opacity = 0; clockDisplay.style.opacity = 1; }, duration);
         }
 
-        // --- 核心修复：菜单离开自动消失 ---
-        let menuTimeout;
-        menu.addEventListener('mouseleave', () => { menuTimeout = setTimeout(() => { menu.style.display = 'none'; }, 500); });
-        menu.addEventListener('mouseenter', () => { clearTimeout(menuTimeout); });
-        document.addEventListener('mousedown', (e) => { if (!menu.contains(e.target)) menu.style.display = 'none'; });
-        document.oncontextmenu = (e) => { e.preventDefault(); menu.style.display = 'block'; return false; };
+        // 1. 右键呼出菜单
+document.oncontextmenu = (e) => { e.preventDefault(); menu.style.display = 'block'; return false; };
 
-        // --- 二级菜单折叠 ---
-        document.getElementById('btn-skills').onclick = () => toggleAccordion('content-skills');
-        document.getElementById('btn-skins').onclick = () => toggleAccordion('content-skins');
-        function toggleAccordion(id) {
-            const el = document.getElementById(id);
-            const isVisible = el.style.display === 'flex' || el.style.display === 'block';
-            document.getElementById('content-skills').style.display = 'none';
-            document.getElementById('content-skins').style.display = 'none';
-            el.style.display = isVisible ? 'none' : (id === 'content-skins' ? 'block' : 'flex');
-        }
+// 2. 点击小猫窗口内的其他地方，隐藏菜单
+document.addEventListener('mousedown', (e) => { 
+    if (!menu.contains(e.target)) menu.style.display = 'none'; 
+});
 
-        let isFocusMode = false;
-        let focusSecondsRemaining = 0;
-        let isWalking = false; let walkInterval;
+// 3. 【解决你的痛点】：点击小猫外部（真实电脑桌面）失去焦点时，立刻隐藏菜单！
+window.addEventListener('blur', () => { 
+    menu.style.display = 'none'; 
+});
 
-        // 星象占星
-        const astros = ["紫微星动，官禄宫大吉！[star]", "Vedic 提示：木星相位良好，灵感爆发！[lighting]", "天机化禄！意外的小鱼干在等你 [fish]", "水逆退散！Bug 全部被屏蔽了 [sword]"];
-        document.getElementById('menu-astrology').onclick = (e) => {
-            e.stopPropagation(); menu.style.display = 'none';
-            if (isFocusMode) return;
-            transitionToRest('anim-lick-paw');
-            speak("让本喵夜观星象... [star]", 3000);
-            setTimeout(() => { transitionToRest('pose-sit-front-1'); speak(astros[Math.floor(Math.random()*astros.length)], 8000); }, 3000);
-        };
+// 4. 退出程序的按钮逻辑 (保持不变)
+document.getElementById('menu-quit').onclick = () => { if (window.pywebview) window.pywebview.api.quit_app(); };
+        let isFocusMode = false, focusSecondsRemaining = 0, isWalking = false, walkInterval;
+        let idleTimeSeconds = 0; // 静默计时
+        const sleep = (ms) => new Promise(r => setTimeout(r, ms));
 
-        // 抽卡
-        document.getElementById('menu-balatro').onclick = (e) => {
-            e.stopPropagation(); menu.style.display = 'none';
-            if (isFocusMode) return;
-            if (Math.random() < 0.2) { 
-                speak("哇！抽到幻彩小丑牌 (Joker) 啦！！！[star]", 5000);
-                startCrazyWalking(); 
-            } else {
-                speak(`翻出了倍数牌！效率 x${Math.floor(Math.random()*4)+2}！[fire]`, 6000);
-                transitionToRest('anim-lick-paw');
-                setTimeout(() => transitionToRest('pose-sit-front-1'), 2000);
-            }
-        };
-
-        // --- 核心修复：狂奔必须 clearInterval 否则会跑丢 ---
-        function startCrazyWalking() {
-            if (isFocusMode) return;
-            if (isWalking) clearInterval(walkInterval);
-            isWalking = true;
-            let vx = (Math.random()*2-1) * 3, vy = (Math.random()*2-1) * 3;
-            const updateAnim = (dx, dy) => {
-                if (Math.abs(dx) > Math.abs(dy)) cat.className = 'cat-container anim-walk-side';
-                else cat.className = 'cat-container ' + (dy > 0 ? 'anim-walk-down' : 'anim-walk-up');
-            };
-            updateAnim(vx, vy);
-            let s = 0;
-            walkInterval = setInterval(() => {
-                if (window.pywebview && window.pywebview.api) {
-                    window.pywebview.api.move_window(vx*4, vy*4, window.screen.availWidth, window.screen.availHeight).then(h => {
-                        if (h[0]) vx *= -1; if (h[1]) vy *= -1; updateAnim(vx, vy);
-                    });
-                }
-                if (++s >= 200) { 
-                    clearInterval(walkInterval); // 【关键修复】
-                    isWalking = false;
-                    transitionToRest('anim-stretch');
-                    speak("跑累了！重启完毕！[water]");
-                }
-            }, 100);
-        }
-
-        // 呓语
-        const murmurs = ["我们在0和1的迷宫里寻找玫瑰 [rose]", "记忆是悬浮的岛屿，代码是淅沥的雨 [water]"];
-        document.getElementById('menu-murmur').onclick = () => { menu.style.display='none'; speak(murmurs[Math.floor(Math.random()*murmurs.length)], 8000); };
-
-        // 专注
         document.getElementById('menu-focus').onclick = () => {
-            menu.style.display='none'; isFocusMode = true; focusSecondsRemaining = 25 * 60; 
-            speak("开启专注，本喵去梦里守护你 [lock]"); transitionToRest('anim-sleep-deep');
+            menu.style.display = 'none'; isFocusMode = true; focusSecondsRemaining = 25 * 60;
+            speak("开启专注... [lock]"); transitionToRest('anim-sleep-deep');
         };
 
-        // 时钟更新
+        // ---【零 UI 核心交互】：鼠标滚轮换肤 ( Zero UI ) ---
+        const skins = [{ name: '橘', data: '{CAT_ORANGE}' }, { name: '黑', data: '{CAT_BLACK}' }, { name: '黄', data: '{CAT_GINGER}' }, { name: '灰', data: '{CAT_GREY}' }, { name: '紫', data: '{CAT_PURPLE}' }, { name: '白', data: '{CAT_WHITE}' }];
+        let currentSkin = 0; try { let m = localStorage.getItem('catSkin'); if (m) currentSkin = parseInt(m); } catch (e) { }
+        if (skins[currentSkin] && !skins[currentSkin].data.startsWith('{')) cat.style.backgroundImage = `url(${skins[currentSkin].data})`;
+
+        cat.addEventListener('wheel', (e) => {
+            if (isFocusMode || isWalking) return; e.preventDefault();
+            idleTimeSeconds = 0; // 交互即重置静默
+            // 滚轮向上换上一个，向下换下一个
+            if (e.deltaY > 0) currentSkin = (currentSkin + 1) % skins.length;
+            else currentSkin = (currentSkin - 1 + skins.length) % skins.length;
+            if (!skins[currentSkin].data.startsWith('{')) cat.style.backgroundImage = `url(${skins[currentSkin].data})`;
+            localStorage.setItem('catSkin', currentSkin);
+            speak(`我也换个毛色：${skins[currentSkin].name}喵 [star]`, 2500); // 换肤带俏皮话
+        });
+
+        // 强行打断动作机维持 V3.7 逻辑
+        cat.addEventListener('mousedown', (e) => {
+            idleTimeSeconds = 0; // 任何点击即重置静默
+            if (e.button !== 2) {
+                if (isWalking) { clearInterval(walkInterval); isWalking = false; }
+                if (!isFocusMode) { speak("哎呀！被抓到了 [lighting]"); transitionToRest('anim-lick-paw'); }
+            }
+        });
+
         function updateClock() {
             if (isFocusMode) {
                 focusSecondsRemaining--;
-                let m = Math.floor(focusSecondsRemaining/60), s = focusSecondsRemaining%60;
-                clockDisplay.innerText = `${String(m).padStart(2,'0')}:${String(s).padStart(2,'0')}`;
+                let m = Math.floor(focusSecondsRemaining / 60), s = focusSecondsRemaining % 60;
+                clockDisplay.innerText = `${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}`;
                 clockDisplay.style.color = "#8e44ad";
-                if (focusSecondsRemaining <= 0) { isFocusMode = false; clockDisplay.style.color = "#3d2314"; transitionToRest('anim-stretch'); speak("25分钟到！快去休息 [water]"); }
+                if (focusSecondsRemaining <= 0) { isFocusMode = false; clockDisplay.style.color = "#3d2314"; transitionToRest('anim-stretch'); speak("专注完成啦喵 [water]"); }
             } else {
-                const n = new Date(); clockDisplay.innerText = `${String(n.getHours()).padStart(2,'0')}:${String(n.getMinutes()).padStart(2,'0')}`;
+                const n = new Date(); clockDisplay.innerText = `${String(n.getHours()).padStart(2, '0')}:${String(n.getMinutes()).padStart(2, '0')}`;
             }
         }
         updateClock(); setInterval(updateClock, 1000);
 
-        // 喂食
-        document.getElementById('menu-feed').onclick = async () => {
-            menu.style.display = 'none'; await transitionToRest('pose-sit-side-1');
-            speak("大口干饭中... [rice dumpling]"); cat.className = 'cat-container anim-lick-paw';
-            await sleep(6000); cat.className = 'cat-container anim-stretch'; speak("吃饱啦！[redheart]");
-        };
+        // --- 【核心重构】：赛博猫咪自由呓语系统 + 主动说话 (45分钟) ---
+        // 话术库：傲娇、困倦、自嗨、审视打工人
+        const spontaneousChats = [
+            "盯... [fish]",
+            "呼噜呼噜... (Purring)",
+            "本喵在观察赛博鸟 [lighting]",
+            "好困啊，想睡在键盘上 [lock]",
+            "是不是该喂小鱼干了？[fish]",
+            "你在写 Bug 吗？我都看见了喵 [sword]",
+            "你在写什么？让本喵踩一下键盘协助你喵 [water]",
+            "阳光正好，想去赛博窗台上晒太阳 [star]",
+            "喵！你太专注了，都不理本喵 [lighting]",
+            "本喵发现了一个会动的光点喵，是不是 Bug？[sword]",
+            "呼... 这里的网络信号真温暖 [lock]",
+            "你在摸鱼吗？本喵也想摸 [water]"
+        ];
 
-        // 换肤数据
-        const skins = [{name:'小橘', data:'{CAT_ORANGE}'},{name:'小黑', data:'{CAT_BLACK}'},{name:'小黄', data:'{CAT_GINGER}'},{name:'小灰', data:'{CAT_GREY}'},{name:'小紫', data:'{CAT_PURPLE}'},{name:'小白', data:'{CAT_WHITE}'}];
-        const skinContainer = document.getElementById('skin-list-container');
-        skins.forEach((s, i) => {
-            const btn = document.createElement('div'); btn.className = 'menu-btn'; btn.innerText = s.name;
-            btn.onclick = (e) => { e.stopPropagation(); if(!s.data.startsWith('{')) { cat.style.backgroundImage = `url(${s.data})`; try { localStorage.setItem('catSkin', i); } catch(e){} } menu.style.display='none'; };
-            skinContainer.appendChild(btn);
-        });
-        let savedSkin = 0; try { let m = localStorage.getItem('catSkin'); if(m) savedSkin = parseInt(m); } catch(e){}
-        if(skins[savedSkin] && !skins[savedSkin].data.startsWith('{')) cat.style.backgroundImage = `url(${skins[savedSkin].data})`;
+        // 灵动觉醒循环 (5s)
+        setInterval(() => {
+            if (isWalking || isFocusMode || Math.random() > 0.4) return;
+            const states = ['anim-lick-paw', 'anim-stretch', 'anim-sleep-deep', 'pose-sit-front-1'];
+            transitionToRest(states[Math.floor(Math.random() * states.length)]);
 
-        document.getElementById('menu-quit').onclick = () => { if (window.pywebview) window.pywebview.api.quit_app(); };
-        const sleep = (ms) => new Promise(r => setTimeout(r, ms));
+            // ---【自由呓语触发喵】：10% 的概率弹出一个自由呓语，像只真猫一样互动 ---
+            if (Math.random() < 0.1) {
+                const randomSpeech = spontaneousChats[Math.floor(Math.random() * spontaneousChats.length)];
+                speak(randomSpeech, 5000);
+            } else if (Math.random() < 0.2) {
+                startFreeWalking();
+            }
+        }, 5000);
+
+        // 主动说话机制：静默计时关怀 (45分钟)
+        setInterval(() => {
+            if (!isFocusMode && !isWalking) idleTimeSeconds++;
+            if (idleTimeSeconds >= 45 * 60) { // 45分钟
+                idleTimeSeconds = 0; // 重置
+                transitionToRest('anim-stretch');
+                speak("盯屏幕太久啦，本喵的肉垫都麻了。去涂点 Koru 护手霜歇会儿吧喵 [water]", 8000);
+            }
+        }, 1000);
 
         async function transitionToRest(state) {
             if (isWalking) { clearInterval(walkInterval); isWalking = false; }
@@ -221,16 +385,9 @@
             else if (state === 'anim-lick-paw') { await sleep(3000); cat.className = 'cat-container pose-sit-side-1'; }
         }
 
-        setInterval(() => {
-            if (isWalking || isFocusMode || Math.random() > 0.4) return;
-            const states = ['anim-lick-paw', 'anim-stretch', 'anim-sleep-deep', 'pose-sit-front-1'];
-            transitionToRest(states[Math.floor(Math.random()*states.length)]);
-            if(Math.random() < 0.2) startFreeWalking();
-        }, 10000);
-
         function startFreeWalking() {
-            if (isFocusMode) return; isWalking = true;
-            let vx = Math.random()*2-1, vy = Math.random()*2-1;
+            if (isFocusMode || isWalking) return; isWalking = true;
+            let vx = Math.random() * 2 - 1, vy = Math.random() * 2 - 1;
             const updateAnim = (dx, dy) => {
                 if (Math.abs(dx) > Math.abs(dy)) cat.className = 'cat-container anim-walk-side';
                 else cat.className = 'cat-container ' + (dy > 0 ? 'anim-walk-down' : 'anim-walk-up');
@@ -239,7 +396,8 @@
             let s = 0;
             walkInterval = setInterval(() => {
                 if (window.pywebview && window.pywebview.api) {
-                    window.pywebview.api.move_window(vx*4, vy*4, window.screen.availWidth, window.screen.availHeight).then(h => {
+                    window.pywebview.api.move_window(vx * 4, vy * 4, window.screen.availWidth, window.screen.availHeight).then(h => {
+                        if (!isWalking) return;
                         if (h[0]) vx *= -1; if (h[1]) vy *= -1; updateAnim(vx, vy);
                     });
                 }
@@ -248,4 +406,5 @@
         }
     </script>
 </body>
+
 </html>

@@ -15,7 +15,7 @@ def get_b64_image(filename):
     path = resource_path(os.path.join('www', 'assets', filename))
     if os.path.exists(path):
         with open(path, "rb") as f:
-            return "data:image/png;base64," + base64.b64encode(f.read()).decode()
+            return "data:image/png;base64," + base64.b64encode(f.read()).decode('utf-8')
     return ""
 
 def read_html():
@@ -23,12 +23,12 @@ def read_html():
     with open(html_path, 'r', encoding='utf-8') as f:
         content = f.read()
     
-    # 注入6只猫的皮肤占位符
-    mappings = {'ORANGE':'cat_orange.png','BLACK':'cat_black.png','GINGER':'cat_ginger.png','GREY':'cat_grey.png','PURPLE':'cat_purple.png','WHITE':'cat_white.png'}
-    for key, filename in mappings.items():
-        content = content.replace(f'{{CAT_{key}}}', get_b64_image(filename))
+    skins = ['ORANGE', 'BLACK', 'GINGER', 'GREY', 'PURPLE', 'WHITE']
+    for skin in skins:
+        placeholder = f'{{CAT_{skin}}}'
+        filename = f'cat_{skin.lower()}.png'
+        content = content.replace(placeholder, get_b64_image(filename))
     
-    # 自动扫描所有 icon_ 图标资产
     assets_dir = resource_path(os.path.join('www', 'assets'))
     pixel_icons = {}
     if os.path.exists(assets_dir):
@@ -37,7 +37,8 @@ def read_html():
                 icon_name = file.replace('icon_', '').replace('.png', '')
                 pixel_icons[icon_name] = get_b64_image(file)
     
-    content = content.replace('var PIXEL_ICONS = {};', f'var PIXEL_ICONS = {json.dumps(pixel_icons)};')
+    icons_json = json.dumps(pixel_icons)
+    content = content.replace('var PIXEL_ICONS = {};', f'var PIXEL_ICONS = {icons_json};')
     return content
 
 class Api:
@@ -47,17 +48,23 @@ class Api:
     def move_window(self, x, y, sw, sh):
         if not self._window: return [False, False]
         nx, ny = self._window.x + x, self._window.y + y
-        # 针对 160x260 窗口的边界判定
-        hx, hy = (nx < 0 or nx > sw - 160), (ny < 0 or ny > sh - 260)
+        # 窗口大幅瘦身到 160x180
+        hx, hy = (nx < 0 or nx > sw - 160), (ny < 0 or ny > sh - 180)
         self._window.move(int(nx), int(ny))
         return [hx, hy]
 
 if __name__ == '__main__':
     api = Api()
     window = webview.create_window(
-        'Caty-Land', html=read_html(), js_api=api,
-        width=160, height=260, # 深度瘦身，减少阻挡
-        frameless=True, on_top=True, transparent=True, background_color='#000000'
+        'Caty-Land', 
+        html=read_html(), 
+        js_api=api,
+        width=160, 
+        height=180, # 【极简瘦身】：高度降至 180，不再占用桌面
+        frameless=True, 
+        on_top=True, 
+        transparent=True, 
+        background_color='#000000'
     )
     api.set_window(window)
-    webview.start(debug=False)
+    webview.start(debug=False) # 纯净交付
