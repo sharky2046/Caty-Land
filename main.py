@@ -1,7 +1,8 @@
-import webview
 import os
 import sys
+import webview
 import base64
+import json
 
 def resource_path(relative_path):
     try:
@@ -10,52 +11,53 @@ def resource_path(relative_path):
         base_path = os.path.abspath(".")
     return os.path.join(base_path, relative_path)
 
-def get_cat_base64():
-    cat_path = resource_path('www/assets/cat.png')
-    if not os.path.exists(cat_path):
-        return "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAACklEQVR4nGMAAQAABQABDQottAAAAABJRU5ErkJggg=="
-    try:
-        with open(cat_path, "rb") as f:
-            encoded = base64.b64encode(f.read()).decode('utf-8')
-            return f"data:image/png;base64,{encoded}"
-    except Exception as e:
-        return ""
+def get_b64_image(filename):
+    path = resource_path(os.path.join('www', 'assets', filename))
+    if os.path.exists(path):
+        with open(path, "rb") as f:
+            return "data:image/png;base64," + base64.b64encode(f.read()).decode()
+    return ""
 
-def create_cat_window():
-    html_file = resource_path('www/index.html')
-    with open(html_file, 'r', encoding='utf-8') as f:
-        html_content = f.read()
+def read_html():
+    html_path = resource_path(os.path.join('www', 'index.html'))
+    with open(html_path, 'r', encoding='utf-8') as f:
+        content = f.read()
     
-    cat_uri = get_cat_base64()
-    final_html = html_content.replace("{CAT_IMAGE_BASE64}", cat_uri)
+    # 注入6只猫的皮肤占位符
+    mappings = {'ORANGE':'cat_orange.png','BLACK':'cat_black.png','GINGER':'cat_ginger.png','GREY':'cat_grey.png','PURPLE':'cat_purple.png','WHITE':'cat_white.png'}
+    for key, filename in mappings.items():
+        content = content.replace(f'{{CAT_{key}}}', get_b64_image(filename))
     
-    class CatAPI:
-        def __init__(self): self.window = None
-        def quit_app(self): [w.destroy() for w in webview.windows]
-        
-        # 【核心升级】：接收 dx(左右) 和 dy(上下)，并且进行全屏幕二维边界碰撞检测！
-        def move_window(self, dx, dy, sw, sh):
-            if self.window:
-                current_x, current_y = self.window.x, self.window.y
-                sw = sw or 1920
-                sh = sh or 1080
-                ww, wh = 180, 180 # 扩大窗口尺寸，防止猫咪大动作出框
-                
-                nx = max(0, min(current_x + dx, sw - ww))
-                ny = max(0, min(current_y + dy, sh - wh))
-                
-                self.window.move(nx, ny)
-                # 返回撞墙状态：[是否撞左右墙, 是否撞上下墙]
-                return [nx == 0 or nx == sw - ww, ny == 0 or ny == sh - wh]
+    # 自动扫描所有 icon_ 图标资产
+    assets_dir = resource_path(os.path.join('www', 'assets'))
+    pixel_icons = {}
+    if os.path.exists(assets_dir):
+        for file in os.listdir(assets_dir):
+            if file.startswith('icon_') and file.endswith('.png'):
+                icon_name = file.replace('icon_', '').replace('.png', '')
+                pixel_icons[icon_name] = get_b64_image(file)
     
-    api = CatAPI()
-    window = webview.create_window(
-        'Pixel Cat', html=final_html, 
-        width=180, height=180, # 扩大窗口尺寸
-        resizable=False, frameless=True, transparent=True, on_top=True, js_api=api
-    )
-    api.window = window
-    webview.start()
+    content = content.replace('var PIXEL_ICONS = {};', f'var PIXEL_ICONS = {json.dumps(pixel_icons)};')
+    return content
+
+class Api:
+    def __init__(self): self._window = None
+    def set_window(self, window): self._window = window
+    def quit_app(self): os._exit(0) 
+    def move_window(self, x, y, sw, sh):
+        if not self._window: return [False, False]
+        nx, ny = self._window.x + x, self._window.y + y
+        # 针对 160x260 窗口的边界判定
+        hx, hy = (nx < 0 or nx > sw - 160), (ny < 0 or ny > sh - 260)
+        self._window.move(int(nx), int(ny))
+        return [hx, hy]
 
 if __name__ == '__main__':
-    create_cat_window()
+    api = Api()
+    window = webview.create_window(
+        'Caty-Land', html=read_html(), js_api=api,
+        width=160, height=260, # 深度瘦身，减少阻挡
+        frameless=True, on_top=True, transparent=True, background_color='#000000'
+    )
+    api.set_window(window)
+    webview.start(debug=False)

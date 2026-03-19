@@ -3,150 +3,247 @@
 <head>
     <meta charset="UTF-8">
     <style>
-        /* V1.7：修复定时器内存泄漏 + 灵动 AI 节奏 */
+        /* V3.3 最终修正版：修复失踪Bug + 菜单自动消失 + 气泡下压贴脸 */
         body, html { margin: 0; padding: 0; overflow: hidden; background-color: transparent; width: 100%; height: 100%; user-select: none; font-family: 'Courier New', Courier, monospace; font-weight: 900; image-rendering: pixelated; }
-        .pywebview-drag-region { width: 100%; height: 100%; display: flex; flex-direction: column; justify-content: center; align-items: center; position: relative; }
+        .pywebview-drag-region { width: 100%; height: 100%; display: flex; flex-direction: column; justify-content: space-between; align-items: center; position: relative; }
         
-        #clock-display { font-size: 20px; color: #3d2314; background: rgba(255, 255, 255, 0.95); border: 3px solid #3d2314; border-radius: 6px; padding: 2px 8px; margin-bottom: -15px; position: relative; z-index: 10; box-shadow: 2px 2px 0px rgba(0,0,0,0.15); transition: opacity 0.5s ease; opacity: 1; }
-        .cat-container { width: 96px; height: 96px; background-image: url('{CAT_IMAGE_BASE64}'); background-size: 384px 768px; background-repeat: no-repeat; transition: transform 0.2s; position: relative; cursor: grab; z-index: 5; }
+        /* 🐱 喵可以：百宝袋 UI */
+        #context-menu { position: absolute; top: 0; left: 50%; transform: translateX(-50%); background: #ffffff; border: 3px solid #3d2314; border-radius: 8px; padding: 5px; display: none; z-index: 1000; box-shadow: 4px 4px 0px rgba(0,0,0,0.15); width: 135px; }
+        .menu-header { font-size: 12px; color: #e67e22; text-align: center; border-bottom: 2px solid #eee; margin-bottom: 5px; padding-bottom: 4px; font-weight: bold; }
+        
+        .accordion-btn { padding: 4px 8px; cursor: pointer; border-radius: 4px; font-size: 12px; color: #8e44ad; font-weight: bold; margin-bottom: 2px; }
+        .accordion-btn:hover { background: #f7f0ff; }
+        .accordion-content { display: none; padding-left: 5px; border-left: 2px dashed #eee; margin-left: 5px; margin-bottom: 4px; flex-direction: column; gap: 2px; }
+        
+        .menu-btn { padding: 4px 6px; cursor: pointer; border-radius: 4px; font-size: 11px; color: #3d2314; text-align: left; }
+        .menu-btn:hover { background: #e67e22; color: white; }
+        .feed-btn { color: #2ecc71; border-top: 2px solid #eee; margin-top: 5px; padding-top: 5px; font-weight: bold; text-align: center; }
+        
+        .scrollable { max-height: 85px; overflow-y: auto; scrollbar-width: thin; scrollbar-color: #e67e22 #eee; }
+        .scrollable::-webkit-scrollbar { width: 4px; }
+        .scrollable::-webkit-scrollbar-thumb { background-color: #e67e22; border-radius: 4px; }
 
-        .pose-sit-front-1 { background-position: 0px 0px; }       
-        .pose-sit-side-1 { background-position: 0px -384px; }     
-
-        @keyframes animWalkDown { 0% { background-position: 0px -96px; } 100% { background-position: -384px -96px; } }
-        .anim-walk-down { animation: animWalkDown 0.6s steps(4) infinite; } 
-
-        @keyframes animWalkUp { 0% { background-position: 0px -192px; } 100% { background-position: -384px -192px; } }
-        .anim-walk-up { animation: animWalkUp 0.6s steps(4) infinite; }   
-
-        @keyframes animWalkSide { 0% { background-position: 0px -288px; } 100% { background-position: -384px -288px; } }
-        .anim-walk-side { animation: animWalkSide 0.6s steps(4) infinite; } 
-
-        @keyframes animLickPaw { 0% { background-position: 0px -480px; } 100% { background-position: -384px -480px; } }
-        .anim-lick-paw { animation: animLickPaw 1s steps(4) infinite; }     
-
-        @keyframes animStretch { 0% { background-position: 0px -576px; } 100% { background-position: -384px -576px; } }
-        .anim-stretch { animation: animStretch 1s steps(4) forwards; }     
-
-        @keyframes animSleepDeep { 0% { background-position: -192px -672px; } 100% { background-position: -384px -672px; } }
-        .anim-sleep-deep { animation: animSleepDeep 2s steps(2) infinite; } 
-
-        #chat-bubble { position: absolute; bottom: 115px; background: #ffffff; border: 3px solid #3d2314; border-radius: 8px; padding: 8px 12px; min-width: 60px; max-width: 150px; font-size: 13px; font-weight: bold; color: #3d2314; opacity: 0; transition: opacity 0.5s ease; pointer-events: none; white-space: normal; word-wrap: break-word; text-align: center; box-shadow: 2px 2px 0px rgba(0,0,0,0.15); z-index: 100; box-sizing: border-box; }
+        /* 【核心修复】：时钟和气泡深度下压，贴近猫头 */
+        #clock-display { font-size: 14px; color: #3d2314; background: white; border: 2px solid #3d2314; border-radius: 6px; padding: 1px 5px; position: absolute; bottom: 68px; z-index: 10; transition: opacity 0.5s; }
+        
+        #chat-bubble { 
+            position: absolute; bottom: 78px; /* 压到头顶，不再隔空 */
+            background: #e1f3d8; border: 3px solid #3d2314; border-radius: 14px; 
+            padding: 6px 10px; font-size: 11px; opacity: 0; transition: opacity 0.5s; 
+            z-index: 20; text-align: center; width: 130px; line-height: 1.3; word-wrap: break-word; box-sizing: border-box; 
+        }
         #chat-bubble::after { content: ''; position: absolute; bottom: -8px; left: 50%; transform: translateX(-50%); border-width: 8px 8px 0; border-style: solid; border-color: #3d2314 transparent transparent transparent; }
-        #context-menu { position: absolute; top: 10px; left: 10px; background: #ffffff; border: 3px solid #3d2314; border-radius: 6px; padding: 4px; display: none; z-index: 1000; box-shadow: 2px 2px 0px rgba(0,0,0,0.2); font-weight: bold; color: #3d2314; white-space: nowrap; }
-        .menu-item { padding: 6px 10px; cursor: pointer; border-radius: 4px; font-size: 14px; }
-        .menu-item:hover { background-color: #e67e22; color: white; }
-        #rename-modal { position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%); background: rgba(255, 255, 255, 0.95); border: 3px solid #3d2314; border-radius: 6px; padding: 10px; display: none; z-index: 2000; box-shadow: 4px 4px 0px rgba(0,0,0,0.2); text-align: center; }
-        #rename-modal input { font-family: 'Courier New', Courier, monospace; font-weight: bold; font-size: 14px; width: 100px; padding: 4px; margin-bottom: 8px; border: 2px solid #3d2314; border-radius: 4px; outline: none; text-align: center; }
-        #rename-modal button { font-family: 'Courier New', Courier, monospace; font-weight: bold; font-size: 12px; background: #e67e22; color: white; border: 2px solid #3d2314; cursor: pointer; border-radius: 4px; padding: 4px 12px; }
+
+        .pixel-icon { display: inline-block; width: 14px; height: 14px; vertical-align: bottom; image-rendering: pixelated; margin: 0 2px; }
+        .cat-container { width: 96px; height: 96px; background-size: 384px 768px; background-repeat: no-repeat; cursor: grab; z-index: 5; margin-top: auto; }
+
+        /* 动画库修正：防止停在透明帧 */
+        .pose-sit-front-1 { background-position: 0px 0px; } .pose-sit-side-1 { background-position: 0px -384px; }
+        @keyframes animWalkDown { 0% { background-position: 0px -96px; } 100% { background-position: -384px -96px; } } .anim-walk-down { animation: animWalkDown 0.6s steps(4) infinite; }
+        @keyframes animWalkUp { 0% { background-position: 0px -192px; } 100% { background-position: -384px -192px; } } .anim-walk-up { animation: animWalkUp 0.6s steps(4) infinite; }
+        @keyframes animWalkSide { 0% { background-position: 0px -288px; } 100% { background-position: -384px -288px; } } .anim-walk-side { animation: animWalkSide 0.6s steps(4) infinite; }
+        @keyframes animLickPaw { 0% { background-position: 0px -480px; } 100% { background-position: -384px -480px; } } .anim-lick-paw { animation: animLickPaw 1s steps(4) infinite; }
+        @keyframes animStretch { 0% { background-position: 0px -576px; } 100% { background-position: -288px -576px; } } .anim-stretch { animation: animStretch 1s steps(3) forwards; }
+        @keyframes animSleepDeep { 0% { background-position: -192px -672px; } 100% { background-position: -384px -672px; } } .anim-sleep-deep { animation: animSleepDeep 2s steps(2) infinite; }
     </style>
 </head>
 <body>
     <div class="pywebview-drag-region">
         <div id="chat-bubble">喵~</div>
         <div id="clock-display">HH:MM</div>
-        <div class="cat-container pose-sit-front-1" id="orange-cat"></div>
+        <div class="cat-container pose-sit-front-1" id="pixel-cat"></div>
     </div>
-    <div id="context-menu"><div class="menu-item" id="menu-name">名字: 读取中...</div><div class="menu-item" id="menu-quit">去睡觉 (退出)</div></div>
-    <div id="rename-modal"><div style="font-size: 12px; color: #3d2314; margin-bottom: 5px;">给小猫起个名字吧：</div><input type="text" id="cat-name-input" maxlength="8" placeholder="未命名小橘"><br><button id="save-name-btn">确定</button></div>
+    
+    <div id="context-menu">
+        <div class="menu-header">🐱 喵可以</div>
+        
+        <div class="accordion-btn" id="btn-skills">✨ 猫咪技能 ▼</div>
+        <div class="accordion-content" id="content-skills">
+            <div class="menu-btn" id="menu-focus">⏱️ 25分钟专注</div>
+            <div class="menu-btn" id="menu-murmur">🌙 听句呓语</div>
+            <div class="menu-btn" id="menu-astrology">🔮 星象占星</div>
+            <div class="menu-btn" id="menu-balatro">🃏 抽卡来</div>
+        </div>
+
+        <div class="accordion-btn" id="btn-skins">🎨 我长这样 ▼</div>
+        <div class="accordion-content scrollable" id="content-skins">
+            <div id="skin-list-container"></div>
+        </div>
+
+        <div class="menu-btn feed-btn" id="menu-feed">🥫 喂小鱼干</div>
+        <div class="menu-btn" style="color:#e74c3c; text-align:center;" id="menu-quit">去睡觉</div>
+    </div>
 
     <script>
-        const cat = document.getElementById('orange-cat');
+        var PIXEL_ICONS = {}; 
+        const cat = document.getElementById('pixel-cat');
         const clockDisplay = document.getElementById('clock-display');
         const chatBubble = document.getElementById('chat-bubble');
+        const menu = document.getElementById('context-menu');
         
-        const catImageDataUri = '{CAT_IMAGE_BASE64}'; 
-        if (catImageDataUri && catImageDataUri !== '{CAT_IMAGE_BASE64}') { cat.style.backgroundImage = 'url(' + catImageDataUri + ')'; }
-
-        // 对话气泡与时钟
-        const dialogues = [
-            "喵~ 铲屎官辛苦啦！", "本喵想吃小鱼干了...", "Zzz... (打呼噜)", "Bug 退散！代码必过！", "摸摸我，我就告诉你 Bug 在哪！喵~", 
-            "本喵在想：你的代码要是能像我一样可爱就好了。", "主人的键盘敲得真好听，像是在弹钢琴！", "累了就看看窗外，我会在这里守着你。", 
-            "Python 报错了？别慌，本喵陪你一起抓 Bug！", "新书选题有灵感了吗？不如让我用猫爪帮你挑一个？",
-            "你的代码排版就像蒙德里安的画一样，充满秩序和美感！", "今天好像闻到了好闻的玫瑰香水味，好香呀~"
-        ];
-        function trySpeak() { 
-            if (Math.random() < 0.40 && !cat.className.includes('anim-sleep')) { 
-                chatBubble.innerText = dialogues[Math.floor(Math.random() * dialogues.length)]; 
-                chatBubble.style.opacity = 1; clockDisplay.style.opacity = 0; 
-                setTimeout(() => { chatBubble.style.opacity = 0; clockDisplay.style.opacity = 1; }, 5000); 
-            } 
+        function parseIcons(text) {
+            return text.replace(/\[(.*?)\]/g, (match, iconName) => {
+                const b64 = PIXEL_ICONS[iconName];
+                return b64 ? `<img src="${b64}" class="pixel-icon">` : match;
+            });
         }
-        setInterval(trySpeak, 12000);
 
-        function updateClock() { const now = new Date(); clockDisplay.innerText = String(now.getHours()).padStart(2, '0') + ":" + String(now.getMinutes()).padStart(2, '0'); }
-        updateClock(); setInterval(updateClock, 1000);
-        
-        // 菜单与名字存储
-        let catName = '未命名小橘'; try { catName = localStorage.getItem('pixelCatName') || '未命名小橘'; } catch (e) {}
-        const nameMenuItem = document.getElementById('menu-name'); const modal = document.getElementById('rename-modal'); const input = document.getElementById('cat-name-input'); const saveBtn = document.getElementById('save-name-btn');
-        if(nameMenuItem) nameMenuItem.innerText = `名字: ${catName}`;
-        if(nameMenuItem && modal && input) { nameMenuItem.addEventListener('mousedown', function(e) { e.stopPropagation(); document.getElementById('context-menu').style.display = 'none'; input.value = catName; modal.style.display = 'block'; input.focus(); }); }
-        if(saveBtn && modal && input) { saveBtn.addEventListener('mousedown', function(e) { e.stopPropagation(); if (input.value.trim() !== '') { catName = input.value.trim(); nameMenuItem.innerText = `名字: ${catName}`; try { localStorage.setItem('pixelCatName', catName); } catch(e){} } modal.style.display = 'none'; }); }
-        
-        cat.addEventListener('mousedown', function(e) { if(e.button !== 2) { transitionToRest(ANIM_LICK_PAW); } });
-        document.oncontextmenu = function(e) { e.preventDefault(); document.getElementById('context-menu').style.display = 'block'; return false; };
-        document.getElementById('context-menu').addEventListener('mouseleave', function() { this.style.display = 'none'; });
-        document.getElementById('menu-quit').addEventListener('mousedown', function(e) { e.stopPropagation(); if (window.pywebview && window.pywebview.api) window.pywebview.api.quit_app(); });
+        let bubbleTimer;
+        function speak(text, duration = 6000) {
+            clearTimeout(bubbleTimer);
+            chatBubble.innerHTML = parseIcons(text);
+            chatBubble.style.opacity = 1; clockDisplay.style.opacity = 0;
+            bubbleTimer = setTimeout(() => { chatBubble.style.opacity = 0; clockDisplay.style.opacity = 1; }, duration);
+        }
 
-        // --- 核心 AI 控制 ---
-        const POSE_SIT_FRONT = 'pose-sit-front-1'; const POSE_SIT_SIDE = 'pose-sit-side-1';
-        const ANIM_WALK_DOWN = 'anim-walk-down'; const ANIM_WALK_UP = 'anim-walk-up'; const ANIM_WALK_SIDE = 'anim-walk-side';
-        const ANIM_LICK_PAW = 'anim-lick-paw'; const ANIM_STRETCH = 'anim-stretch'; const ANIM_SLEEP_DEEP = 'anim-sleep-deep';
-        const sleep = (ms) => new Promise(resolve => setTimeout(resolve, ms));
+        // --- 核心修复：菜单离开自动消失 ---
+        let menuTimeout;
+        menu.addEventListener('mouseleave', () => { menuTimeout = setTimeout(() => { menu.style.display = 'none'; }, 500); });
+        menu.addEventListener('mouseenter', () => { clearTimeout(menuTimeout); });
+        document.addEventListener('mousedown', (e) => { if (!menu.contains(e.target)) menu.style.display = 'none'; });
+        document.oncontextmenu = (e) => { e.preventDefault(); menu.style.display = 'block'; return false; };
 
-        let isWalking = false;
-        let walkInterval; // 全局遥控器声明在这里
+        // --- 二级菜单折叠 ---
+        document.getElementById('btn-skills').onclick = () => toggleAccordion('content-skills');
+        document.getElementById('btn-skins').onclick = () => toggleAccordion('content-skins');
+        function toggleAccordion(id) {
+            const el = document.getElementById(id);
+            const isVisible = el.style.display === 'flex' || el.style.display === 'block';
+            document.getElementById('content-skills').style.display = 'none';
+            document.getElementById('content-skins').style.display = 'none';
+            el.style.display = isVisible ? 'none' : (id === 'content-skins' ? 'block' : 'flex');
+        }
 
-        async function transitionToRest(newRestState) {
-            if (isWalking) { clearInterval(walkInterval); isWalking = false; }
-            if (newRestState === ANIM_STRETCH) {
-                cat.className = 'cat-container ' + ANIM_STRETCH; 
-                await sleep(1500); 
-                cat.className = 'cat-container ' + POSE_SIT_FRONT; 
-            } else if (newRestState === ANIM_LICK_PAW) {
-                cat.className = 'cat-container ' + ANIM_LICK_PAW; 
-                await sleep(3000); 
-                cat.className = 'cat-container ' + POSE_SIT_SIDE; 
+        let isFocusMode = false;
+        let focusSecondsRemaining = 0;
+        let isWalking = false; let walkInterval;
+
+        // 星象占星
+        const astros = ["紫微星动，官禄宫大吉！[star]", "Vedic 提示：木星相位良好，灵感爆发！[lighting]", "天机化禄！意外的小鱼干在等你 [fish]", "水逆退散！Bug 全部被屏蔽了 [sword]"];
+        document.getElementById('menu-astrology').onclick = (e) => {
+            e.stopPropagation(); menu.style.display = 'none';
+            if (isFocusMode) return;
+            transitionToRest('anim-lick-paw');
+            speak("让本喵夜观星象... [star]", 3000);
+            setTimeout(() => { transitionToRest('pose-sit-front-1'); speak(astros[Math.floor(Math.random()*astros.length)], 8000); }, 3000);
+        };
+
+        // 抽卡
+        document.getElementById('menu-balatro').onclick = (e) => {
+            e.stopPropagation(); menu.style.display = 'none';
+            if (isFocusMode) return;
+            if (Math.random() < 0.2) { 
+                speak("哇！抽到幻彩小丑牌 (Joker) 啦！！！[star]", 5000);
+                startCrazyWalking(); 
             } else {
-                cat.className = 'cat-container ' + newRestState;
+                speak(`翻出了倍数牌！效率 x${Math.floor(Math.random()*4)+2}！[fire]`, 6000);
+                transitionToRest('anim-lick-paw');
+                setTimeout(() => transitionToRest('pose-sit-front-1'), 2000);
+            }
+        };
+
+        // --- 核心修复：狂奔必须 clearInterval 否则会跑丢 ---
+        function startCrazyWalking() {
+            if (isFocusMode) return;
+            if (isWalking) clearInterval(walkInterval);
+            isWalking = true;
+            let vx = (Math.random()*2-1) * 3, vy = (Math.random()*2-1) * 3;
+            const updateAnim = (dx, dy) => {
+                if (Math.abs(dx) > Math.abs(dy)) cat.className = 'cat-container anim-walk-side';
+                else cat.className = 'cat-container ' + (dy > 0 ? 'anim-walk-down' : 'anim-walk-up');
+            };
+            updateAnim(vx, vy);
+            let s = 0;
+            walkInterval = setInterval(() => {
+                if (window.pywebview && window.pywebview.api) {
+                    window.pywebview.api.move_window(vx*4, vy*4, window.screen.availWidth, window.screen.availHeight).then(h => {
+                        if (h[0]) vx *= -1; if (h[1]) vy *= -1; updateAnim(vx, vy);
+                    });
+                }
+                if (++s >= 200) { 
+                    clearInterval(walkInterval); // 【关键修复】
+                    isWalking = false;
+                    transitionToRest('anim-stretch');
+                    speak("跑累了！重启完毕！[water]");
+                }
+            }, 100);
+        }
+
+        // 呓语
+        const murmurs = ["我们在0和1的迷宫里寻找玫瑰 [rose]", "记忆是悬浮的岛屿，代码是淅沥的雨 [water]"];
+        document.getElementById('menu-murmur').onclick = () => { menu.style.display='none'; speak(murmurs[Math.floor(Math.random()*murmurs.length)], 8000); };
+
+        // 专注
+        document.getElementById('menu-focus').onclick = () => {
+            menu.style.display='none'; isFocusMode = true; focusSecondsRemaining = 25 * 60; 
+            speak("开启专注，本喵去梦里守护你 [lock]"); transitionToRest('anim-sleep-deep');
+        };
+
+        // 时钟更新
+        function updateClock() {
+            if (isFocusMode) {
+                focusSecondsRemaining--;
+                let m = Math.floor(focusSecondsRemaining/60), s = focusSecondsRemaining%60;
+                clockDisplay.innerText = `${String(m).padStart(2,'0')}:${String(s).padStart(2,'0')}`;
+                clockDisplay.style.color = "#8e44ad";
+                if (focusSecondsRemaining <= 0) { isFocusMode = false; clockDisplay.style.color = "#3d2314"; transitionToRest('anim-stretch'); speak("25分钟到！快去休息 [water]"); }
+            } else {
+                const n = new Date(); clockDisplay.innerText = `${String(n.getHours()).padStart(2,'0')}:${String(n.getMinutes()).padStart(2,'0')}`;
             }
         }
-        
-        function thinkAndAct() {
-            if (isWalking) return;
-            let roll = Math.random();
-            // 节奏调整：更匀称的概率分配
-            if (roll < 0.25) { startFreeWalking(); }                    // 25% 走路
-            else if (roll < 0.45) { transitionToRest(ANIM_LICK_PAW); }   // 20% 舔毛
-            else if (roll < 0.55) { transitionToRest(ANIM_STRETCH); }    // 10% 伸懒腰
-            else if (roll < 0.70) { transitionToRest(ANIM_SLEEP_DEEP); } // 15% 睡觉
-            else if (roll < 0.85) { transitionToRest(POSE_SIT_SIDE); }   // 15% 侧坐
-            else { transitionToRest(POSE_SIT_FRONT); }                   // 15% 正坐
+        updateClock(); setInterval(updateClock, 1000);
+
+        // 喂食
+        document.getElementById('menu-feed').onclick = async () => {
+            menu.style.display = 'none'; await transitionToRest('pose-sit-side-1');
+            speak("大口干饭中... [rice dumpling]"); cat.className = 'cat-container anim-lick-paw';
+            await sleep(6000); cat.className = 'cat-container anim-stretch'; speak("吃饱啦！[redheart]");
+        };
+
+        // 换肤数据
+        const skins = [{name:'小橘', data:'{CAT_ORANGE}'},{name:'小黑', data:'{CAT_BLACK}'},{name:'小黄', data:'{CAT_GINGER}'},{name:'小灰', data:'{CAT_GREY}'},{name:'小紫', data:'{CAT_PURPLE}'},{name:'小白', data:'{CAT_WHITE}'}];
+        const skinContainer = document.getElementById('skin-list-container');
+        skins.forEach((s, i) => {
+            const btn = document.createElement('div'); btn.className = 'menu-btn'; btn.innerText = s.name;
+            btn.onclick = (e) => { e.stopPropagation(); if(!s.data.startsWith('{')) { cat.style.backgroundImage = `url(${s.data})`; try { localStorage.setItem('catSkin', i); } catch(e){} } menu.style.display='none'; };
+            skinContainer.appendChild(btn);
+        });
+        let savedSkin = 0; try { let m = localStorage.getItem('catSkin'); if(m) savedSkin = parseInt(m); } catch(e){}
+        if(skins[savedSkin] && !skins[savedSkin].data.startsWith('{')) cat.style.backgroundImage = `url(${skins[savedSkin].data})`;
+
+        document.getElementById('menu-quit').onclick = () => { if (window.pywebview) window.pywebview.api.quit_app(); };
+        const sleep = (ms) => new Promise(r => setTimeout(r, ms));
+
+        async function transitionToRest(state) {
+            if (isWalking) { clearInterval(walkInterval); isWalking = false; }
+            cat.className = 'cat-container ' + state;
+            if (state === 'anim-stretch') { await sleep(1200); cat.className = 'cat-container pose-sit-front-1'; }
+            else if (state === 'anim-lick-paw') { await sleep(3000); cat.className = 'cat-container pose-sit-side-1'; }
         }
-        setInterval(thinkAndAct, 8000); // 【核心调整】：每8秒决策一次，告别死机感
+
+        setInterval(() => {
+            if (isWalking || isFocusMode || Math.random() > 0.4) return;
+            const states = ['anim-lick-paw', 'anim-stretch', 'anim-sleep-deep', 'pose-sit-front-1'];
+            transitionToRest(states[Math.floor(Math.random()*states.length)]);
+            if(Math.random() < 0.2) startFreeWalking();
+        }, 10000);
 
         function startFreeWalking() {
-            if (isWalking) return;
-            isWalking = true;
-            let vx = (Math.random() * 2 - 1); let vy = (Math.random() * 2 - 1); 
-            if (Math.abs(vx) < 0.3) vx = vx > 0 ? 0.8 : -0.8; if (Math.abs(vy) < 0.3) vy = vy > 0 ? 0.8 : -0.8;
-
-            function updateWalkAnimation(dirX, dirY) {
-                if (Math.abs(dirX) > Math.abs(dirY)) { cat.className = 'cat-container ' + ANIM_WALK_SIDE; } 
-                else { 
-                    if (dirY > 0) cat.className = 'cat-container ' + ANIM_WALK_DOWN; 
-                    else cat.className = 'cat-container ' + ANIM_WALK_UP;
-                }
-            }
-            updateWalkAnimation(vx, vy);
-            
-            let steps = 0; const maxSteps = 45; 
-            // 【核心修复】：去掉了 let，直接使用全局遥控器！
+            if (isFocusMode) return; isWalking = true;
+            let vx = Math.random()*2-1, vy = Math.random()*2-1;
+            const updateAnim = (dx, dy) => {
+                if (Math.abs(dx) > Math.abs(dy)) cat.className = 'cat-container anim-walk-side';
+                else cat.className = 'cat-container ' + (dy > 0 ? 'anim-walk-down' : 'anim-walk-up');
+            };
+            updateAnim(vx, vy);
+            let s = 0;
             walkInterval = setInterval(() => {
-                if (window.pywebview && window.pywebview.api) { window.pywebview.api.move_window(vx * 4, vy * 4, window.screen.availWidth, window.screen.availHeight).then(hits => { if (hits[0]) vx *= -1; if (hits[1]) vy *= -1; updateWalkAnimation(vx, vy); }); }
-                steps++; 
-                if (steps >= maxSteps || Math.random() < 0.01) { transitionToRest(POSE_SIT_FRONT); }
+                if (window.pywebview && window.pywebview.api) {
+                    window.pywebview.api.move_window(vx*4, vy*4, window.screen.availWidth, window.screen.availHeight).then(h => {
+                        if (h[0]) vx *= -1; if (h[1]) vy *= -1; updateAnim(vx, vy);
+                    });
+                }
+                if (++s >= 45) { clearInterval(walkInterval); isWalking = false; transitionToRest('pose-sit-front-1'); }
             }, 100);
         }
     </script>
